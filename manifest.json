@@ -1,0 +1,31 @@
+{
+  "name": "线性代数学习笔记 · 极简黑白知识与计算手册",
+  "short_name": "线代笔记",
+  "description": "严格同步陈建龙《线性代数（第三版）》目录的极简黑白微卡通复习手册：支持三级目录折叠、计划书划除、公式级一键挖空、具体手算方法演算与交互自测。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f6f4",
+  "theme_color": "#ffffff",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

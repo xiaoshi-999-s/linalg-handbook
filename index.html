@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="线代笔记" />
+  <title>线性代数学习笔记 · 极简黑白知识与计算手册</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 极简顶栏：保留目录开关、返回首页、与（在知识点页显示的）一键挖空按钮 -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-toggle-sidebar" class="cartoon-btn" type="button" title="显示或隐藏左侧目录">
+        <span class="btn-icon" aria-hidden="true">☰</span>
+        <span id="sidebar-toggle-text">隐藏目录</span>
+      </button>
+      <a href="#/home" id="btn-home" class="cartoon-btn" title="回到首页">
+        <span class="btn-icon" aria-hidden="true">⌂</span>
+        <span>首页</span>
+      </a>
+    </div>
+
+    <div class="topbar-center">
+      <span id="topbar-crumb" class="topbar-crumb">线性代数（第三版）· 极简知识与计算手册</span>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btn-global-cloze" class="cartoon-btn cloze-toggle-btn" type="button" style="display:none;" title="一键遮挡本页所有重点公式与结论进行挖空练习">
+        <span id="global-cloze-label">一键挖空练习</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace" id="workspace">
+    <!-- 左侧三级折叠大框目录（严格同步陈建龙《线性代数（第三版）》目录，移动端支持左边缘右滑唤出） -->
+    <aside class="sidebar" id="sidebar" aria-label="教材章节目录导航">
+      <div class="sidebar-header">
+        <div class="sidebar-title">教材目录</div>
+        <button class="sidebar-progress" id="sidebar-progress" type="button" title="点击展开查看已复习的知识点（按章节分类）">0 / 0 已复习 ▾</button>
+      </div>
+      <!-- 点击复习个数后展开：仅显示已复习知识点，并按 大章节 -> 子章节 收纳 -->
+      <div class="reviewed-drawer" id="reviewed-drawer" aria-hidden="true">
+        <div class="reviewed-drawer-inner">
+          <div class="reviewed-drawer-body" id="reviewed-drawer-body"></div>
+        </div>
+      </div>
+      <div class="sidebar-scroll" id="sidebar-tree"></div>
+    </aside>
+
+    <!-- 手机/竖屏平板遮罩 -->
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+    <!-- 主内容区（首页与对应章节知识点页） -->
+    <main class="main-stage" id="main-stage" tabindex="-1">
+      <div class="content-wrap" id="content-wrap"></div>
+    </main>
+  </div>
+
+  <!-- 手机端知识点页专属单手底栏（仅窄屏知识点页显示，方便大拇指一键目录/上节/挖空/完成/下节） -->
+  <nav class="mobile-bottom-bar" id="mobile-bottom-bar" aria-label="移动端快捷操作" style="display:none;">
+    <button class="mbar-btn" type="button" id="mbar-menu" title="打开目录">☰ 目录</button>
+    <button class="mbar-btn" type="button" id="mbar-prev" title="上一节">← 上节</button>
+    <button class="mbar-btn" type="button" id="mbar-cloze" title="一键挖空">挖空</button>
+    <button class="mbar-btn" type="button" id="mbar-done" title="标记复习完成">○ 完成</button>
+    <button class="mbar-btn" type="button" id="mbar-next" title="下一节">下节 →</button>
+  </nav>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 本地离线 KaTeX 数学公式引擎 -->
+  <script src="vendor/katex/katex.min.js"></script>
+
+  <!-- 按教材完整目录分模块加载（支持离线 file:// 直接双击打开与 PWA 离线缓存） -->
+  <script src="js/curriculum-registry.js"></script>
+  <script src="js/data/ch01-a.js"></script>
+  <script src="js/data/ch01-b.js"></script>
+  <script src="js/data/ch02.js"></script>
+  <script src="js/data/ch03.js"></script>
+  <script src="js/data/ch04.js"></script>
+  <script src="js/data/ch05.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

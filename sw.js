@@ -1,5 +1,5 @@
 // 线性代数学习笔记 PWA 离线缓存服务（网络优先 + 全量离线兜底，含全部本地 KaTeX 字体，断网完整渲染公式！）
-const CACHE_NAME = 'linalg-notebook-pwa-v1';
+const CACHE_NAME = 'linalg-notebook-pwa-v2';
 const PRECACHE_URLS = [
   './',
   './index.html',

@@ -128,6 +128,18 @@
             opts: ['$3, 0, 0$', '$1, 2, 3$', '$2, -1, 1$', '$6, 0, 0$'],
             ans: 0,
             exp: '秩 1 矩阵必有 $n-1=2$ 个零特征值，剩下唯一的特征值等于迹 $\\mathrm{tr}(\\boldsymbol{A})=\\boldsymbol{\\beta}^{\\mathrm{T}}\\boldsymbol{\\alpha}=2-2+3=3$，故特征值为 $3, 0, 0$！'
+          },
+          {
+            q: '设 3 阶方阵 $\\boldsymbol{A}$ 的特征值为 $-1, 1, 2$，则矩阵 $\\boldsymbol{B} = \\boldsymbol{A}^3 - 2\\boldsymbol{A} + 3\\boldsymbol{E}$ 的行列式 $|\\boldsymbol{B}|$ 等于？',
+            opts: ['$28$', '$42$', '$56$', '$-56$'],
+            ans: 2,
+            exp: '令 $f(\\lambda)=\\lambda^3-2\\lambda+3$，则 $\\boldsymbol{B}$ 的三个特征值为 $f(-1)=4,\\ f(1)=2,\\ f(2)=7$，故 $|\\boldsymbol{B}|=4\\times 2\\times 7=56$！'
+          },
+          {
+            q: '若 3 阶方阵 $\\boldsymbol{A}$ 每行元素之和均为 $4$，且已知 $\\mathrm{tr}(\\boldsymbol{A})=5$、$|\\boldsymbol{A}|=-24$，则 $\\boldsymbol{A}$ 的另外两个特征值为？',
+            opts: ['$3$ 与 $-2$', '$-3$ 与 $2$', '$6$ 与 $-1$', '$4$ 与 $-3$'],
+            ans: 0,
+            exp: '每行和为 $4$ 立刻锁定 $\\lambda_1=4$；由迹与行列式铁律得 $\\lambda_2+\\lambda_3=5-4=1$ 且 $\\lambda_2\\lambda_3=-24/4=-6$，解得 $3$ 与 $-2$！'
           }
         ],
         [
@@ -204,6 +216,23 @@
             opts: ['$n - r$', '$r$', '$n$', '无法确定'],
             ans: 1,
             exp: '可对角化 $\\implies \\boldsymbol{A}\\sim\\mathrm{diag}(\\lambda_1,\\dots,\\lambda_n)$，而相似保秩，对角阵的秩恰好等于非零对角元（非零特征值）的个数 $r$！（注：不可对角化时该结论不成立，如 $\\begin{pmatrix}0&1\\\\0&0\\end{pmatrix}$ 秩为 1 但非零特征值 0 个！）'
+          },
+          {
+            q: '矩阵 $\\boldsymbol{A} = \\begin{pmatrix}1 & a & 0 \\\\ 0 & 2 & 0 \\\\ 0 & 0 & 1\\end{pmatrix}$ 可相似对角化的充要条件是？',
+            opts: ['仅当 $a=0$', '仅当 $a\\neq 0$', '任意实数 $a$', '对任何 $a$ 都不可对角化'],
+            ans: 2,
+            exp: '高频避坑题！特征值为二重根 $1$ 与单根 $2$；检验 $\\boldsymbol{E}-\\boldsymbol{A}=\\begin{pmatrix}0&-a&0\\\\0&-1&0\\\\0&0&0\\end{pmatrix}$，无论 $a$ 取何值其秩恒为 $1 = 3-2$，故对任意实数 $a$ 都可对角化！'
+          },
+          {
+            q: '若 $n$ 阶方阵 $\\boldsymbol{A}$ 满足 $\\boldsymbol{A}^2 = \\boldsymbol{A}$（幂等矩阵），则关于 $\\boldsymbol{A}$ 的特征值与可对角化性，正确的是？',
+            opts: [
+              '特征值只能为 $0$ 或 $1$，且必可相似对角化',
+              '特征值只能为 $0$ 或 $1$，但未必可相似对角化',
+              '特征值只能为 $1$ 或 $-1$，且必可相似对角化',
+              '必须满足 $|\\boldsymbol{A}|\\neq 0$ 才可相似对角化'
+            ],
+            ans: 0,
+            exp: '由 $\\boldsymbol{A}(\\boldsymbol{A}-\\boldsymbol{E})=\\boldsymbol{O}$ 知化零多项式 $\\lambda(\\lambda-1)$ 无重根（或由 $\\mathrm{r}(\\boldsymbol{A})+\\mathrm{r}(\\boldsymbol{E}-\\boldsymbol{A})=n$ 得两特征子空间维数之和为 $n$），故特征值只含 $0,1$ 且必可相似对角化！'
           }
         ]
       ),
@@ -414,6 +443,23 @@
             opts: ['$\\mathrm{diag}(4,0,0)$', '$\\mathrm{diag}(2,2,0)$', '$\\mathrm{diag}(4,1,0)$', '不能相似对角化'],
             ans: 0,
             exp: '实对称矩阵必可相似对角化，故非零特征值个数 $=\\mathrm{r}(\\boldsymbol{A})=1$（有 2 个零特征值），又迹 $=4$，故非零特征值必为 $4$，即相似于 $\\mathrm{diag}(4,0,0)$！'
+          },
+          {
+            q: '设 $\\boldsymbol{A}, \\boldsymbol{B}$ 均为 $n$ 阶实对称矩阵，则 $\\boldsymbol{A}$ 与 $\\boldsymbol{B}$ 相似的充要条件是？',
+            opts: [
+              '$\\boldsymbol{A}$ 与 $\\boldsymbol{B}$ 有相同的秩',
+              '$\\boldsymbol{A}$ 与 $\\boldsymbol{B}$ 有相同的正、负惯性指数',
+              '$\\boldsymbol{A}$ 与 $\\boldsymbol{B}$ 有相同的特征值（计重数）',
+              '$\\boldsymbol{A}$ 与 $\\boldsymbol{B}$ 有相同的迹与行列式'
+            ],
+            ans: 2,
+            exp: '实对称矩阵必可相似对角化，故二者都相似于各自特征值构成的对角阵，从而相似 $\\iff$ 全部特征值（计重数）完全相同！（注意 B 是合同的充要条件，不是相似！）'
+          },
+          {
+            q: '已知 3 阶实对称矩阵 $\\boldsymbol{A}$ 的特征值为 $2, -1, -1$，属于 $\\lambda_1=2$ 的单位特征向量为 $\\boldsymbol{q}_1=\\frac{1}{\\sqrt{3}}(1,1,1)^{\\mathrm{T}}$，则 $\\boldsymbol{A}$ 的左上角元素 $a_{11} =$',
+            opts: ['$0$', '$1$', '$2$', '$-1$'],
+            ans: 0,
+            exp: '由谱分解与 $\\boldsymbol{q}_1\\boldsymbol{q}_1^{\\mathrm{T}}+\\boldsymbol{q}_2\\boldsymbol{q}_2^{\\mathrm{T}}+\\boldsymbol{q}_3\\boldsymbol{q}_3^{\\mathrm{T}}=\\boldsymbol{E}$ 得 $\\boldsymbol{A}=2\\boldsymbol{q}_1\\boldsymbol{q}_1^{\\mathrm{T}}-(\\boldsymbol{E}-\\boldsymbol{q}_1\\boldsymbol{q}_1^{\\mathrm{T}})=3\\boldsymbol{q}_1\\boldsymbol{q}_1^{\\mathrm{T}}-\\boldsymbol{E}=\\boldsymbol{J}_3-\\boldsymbol{E}$，故主对角元全为 $0$！'
           }
         ],
         [

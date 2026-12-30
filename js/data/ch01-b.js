@@ -169,6 +169,18 @@
             opts: ['$6$', '$12$', '$24$', '$48$'],
             ans: 1,
             exp: '这里 $x_1=1, x_2=2, x_3=3, x_4=4$，由范德蒙德公式：$(2-1)(3-1)(4-1)(3-2)(4-2)(4-3) = 1\\cdot 2\\cdot 3\\cdot 1\\cdot 2\\cdot 1 = 12$。'
+          },
+          {
+            q: '4 阶爪形行列式 $D = \\begin{vmatrix}1 & 1 & 1 & 1 \\\\ 1 & 2 & 0 & 0 \\\\ 1 & 0 & 3 & 0 \\\\ 1 & 0 & 0 & 6\\end{vmatrix}$ 的值为？',
+            opts: ['$0$', '$1$', '$6$', '$36$'],
+            ans: 0,
+            exp: '套爪形行列式公式：$D = 2\\cdot 3\\cdot 6\\left(1 - \\frac{1}{2} - \\frac{1}{3} - \\frac{1}{6}\\right) = 36\\cdot 0 = 0$！'
+          },
+          {
+            q: '已知 $n$ 阶三对角行列式 $D_n = \\begin{vmatrix}2 & 1 & & \\\\ 1 & 2 & 1 & \\\\ & \\ddots & \\ddots & 1 \\\\ & & 1 & 2\\end{vmatrix}$，则 5 阶行列式 $D_5 =$',
+            opts: ['$5$', '$6$', '$10$', '$32$'],
+            ans: 1,
+            exp: '由教材例 1.28 递推公式 $D_n=2D_{n-1}-D_{n-2}$ 与初值 $D_1=2,\\ D_2=3$ 得 $D_n = n+1$，故 $D_5 = 6$。'
           }
         ],
         [
@@ -459,6 +471,18 @@
             opts: ['$0$', '$1$', '$2$', '$3$'],
             ans: 1,
             exp: '由 Sylvester 推论 $\\boldsymbol{A}\\boldsymbol{B}=\\boldsymbol{O}\\implies \\mathrm{r}(\\boldsymbol{A})+\\mathrm{r}(\\boldsymbol{B})\\le 3$（中间维度 $n=3$），因 $\\mathrm{r}(\\boldsymbol{A})=2$，故 $\\mathrm{r}(\\boldsymbol{B})\\le 3-2=1$。'
+          },
+          {
+            q: '设 $n$ 阶方阵 $\\boldsymbol{A}$ 满足 $\\boldsymbol{A}^2 = \\boldsymbol{A}$（幂等矩阵），则 $\\mathrm{r}(\\boldsymbol{A}) + \\mathrm{r}(\\boldsymbol{E} - \\boldsymbol{A})$ 必等于？',
+            opts: ['$0$', '$1$', '$n$', '$2n$'],
+            ans: 2,
+            exp: '一方面 $\\mathrm{r}(\\boldsymbol{A})+\\mathrm{r}(\\boldsymbol{E}-\\boldsymbol{A}) \\ge \\mathrm{r}(\\boldsymbol{A}+\\boldsymbol{E}-\\boldsymbol{A})=n$；另一方面 $\\boldsymbol{A}(\\boldsymbol{E}-\\boldsymbol{A})=\\boldsymbol{O} \\implies \\mathrm{r}(\\boldsymbol{A})+\\mathrm{r}(\\boldsymbol{E}-\\boldsymbol{A})\\le n$，夹逼得严格等于 $n$！'
+          },
+          {
+            q: '设 3 阶含参矩阵 $\\boldsymbol{A} = \\begin{pmatrix}a & 1 & 1 \\\\ 1 & a & 1 \\\\ 1 & 1 & a\\end{pmatrix}$，若 $\\mathrm{r}(\\boldsymbol{A}) = 2$，则实数 $a$ 的值为？',
+            opts: ['$1$', '$-2$', '$1$ 或 $-2$', '$0$'],
+            ans: 1,
+            exp: '由教材例 1.42：$|\\boldsymbol{A}|=(a+2)(a-1)^2$；代入 $a=1$ 得 $\\mathrm{r}(\\boldsymbol{A})=1$，代入 $a=-2$ 得 $\\mathrm{r}(\\boldsymbol{A})=2$，故 $a=-2$！'
           }
         ],
         [

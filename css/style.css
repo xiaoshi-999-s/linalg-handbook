@@ -60,7 +60,9 @@ html[data-theme="dark"] .tree-leaf-box.is-done .plan-circle,
 html[data-theme="dark"] .plan-circle.checked,
 html[data-theme="dark"] .quiz-opt.is-correct,
 html[data-theme="dark"] .mbar-btn.active-ink,
-html[data-theme="dark"] .toast {
+html[data-theme="dark"] .toast,
+html[data-theme="dark"] .lab-mode-btn.is-active,
+html[data-theme="dark"] .sprint-count-btn.is-active {
   color: #141517;
 }
 
@@ -2023,7 +2025,17 @@ html[data-theme="dark"] .resume-pill {
   gap: 8px;
 }
 
-/* 宽矩阵可横滑微提示 */
+/* 宽矩阵可横滑微提示 + 点击放大手势 */
+.katex-display-wrap {
+  cursor: zoom-in;
+  border-radius: 10px;
+  transition: background 0.14s, box-shadow 0.14s;
+}
+
+.katex-display-wrap:hover {
+  background: rgba(128, 128, 128, 0.06);
+}
+
 .katex-display-wrap.is-scrollable {
   position: relative;
   border-bottom: 1.5px dashed var(--border-soft);
@@ -2031,13 +2043,393 @@ html[data-theme="dark"] .resume-pill {
 }
 
 .katex-display-wrap.is-scrollable::after {
-  content: '← 左右滑动查看完整矩阵/推导 →';
+  content: '← 左右滑动查看完整矩阵 · 点击可放大 →';
   display: block;
   text-align: right;
   font-size: 11px;
   font-weight: 700;
   color: var(--ink-subtle);
   margin-top: 3px;
+}
+
+/* 本页速跳锚点栏 */
+.topic-quick-jump {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1.4px dashed var(--border-soft);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.quick-jump-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.quick-jump-pill {
+  padding: 3px 10px;
+  border: 1.5px solid var(--border-ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.14s var(--spring), background 0.14s;
+}
+
+.quick-jump-pill:hover {
+  background: var(--surface-soft);
+  transform: translateY(-1px);
+}
+
+[data-jump-target] {
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+
+/* 悬浮回到顶部按钮 */
+.back-top-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 85;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  border: 2px solid var(--border-ink);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 900;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.2s, transform 0.2s var(--spring), background 0.15s;
+}
+
+.back-top-btn.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.back-top-btn:hover {
+  background: var(--surface-soft);
+  transform: translateY(-2px);
+}
+
+.back-top-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--border-ink);
+}
+
+/* 首页底部备份同步条 */
+.home-backup-bar {
+  margin-top: 22px;
+  padding: 12px 16px;
+  border: 1.6px dashed var(--border-soft);
+  border-radius: 14px;
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-backup-info {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.home-backup-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==================== 随机综合刷题面板 ==================== */
+.sprint-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.6px solid var(--border-ink);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.sprint-controls-left,
+.sprint-controls-right {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.sprint-select {
+  padding: 5px 10px;
+  border: 1.6px solid var(--border-ink);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sprint-count-btn {
+  padding: 4px 10px;
+  border: 1.5px solid var(--border-ink);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sprint-count-btn.is-active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+/* ==================== 离线精确分数矩阵分步演算器弹窗 ==================== */
+.lab-modal {
+  padding: min(6vh, 44px) 16px 20px;
+}
+
+.lab-dialog {
+  max-width: 780px;
+  max-height: 88vh;
+}
+
+.lab-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1.8px solid var(--border-ink);
+  background: var(--surface);
+}
+
+.lab-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lab-title {
+  font-size: 15.5px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.lab-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.4px solid var(--border-ink);
+  background: var(--surface-soft);
+  color: var(--ink-mid);
+}
+
+.lab-modes-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 15px;
+  background: var(--paper);
+  border-bottom: 1.5px dashed var(--border-soft);
+}
+
+.lab-mode-btn {
+  padding: 5px 11px;
+  border: 1.6px solid var(--border-ink);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.14s var(--spring), background 0.14s;
+}
+
+.lab-mode-btn:hover {
+  background: var(--surface-soft);
+  transform: translateY(-1px);
+}
+
+.lab-mode-btn.is-active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.lab-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 15px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lab-presets-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-input-panel {
+  border: 1.8px solid var(--border-ink);
+  border-radius: 14px;
+  padding: 11px 13px;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lab-input-head {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-mid);
+}
+
+.lab-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 1.6px solid var(--border-ink);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  outline: none;
+}
+
+.lab-textarea:focus {
+  box-shadow: 0 0 0 2px var(--border-soft);
+}
+
+.lab-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lab-actions-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lab-kbd-tip {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.lab-kbd-tip code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.lab-error-box {
+  padding: 12px 14px;
+  border: 1.8px solid var(--border-ink);
+  border-style: dashed;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.lab-result-title {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+/* ==================== 公式放大镜灯箱 ==================== */
+.formula-modal {
+  align-items: center;
+  padding: 16px;
+}
+
+.formula-dialog {
+  max-width: min(94vw, 920px);
+  max-height: 86vh;
+}
+
+.formula-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 15px;
+  border-bottom: 1.8px solid var(--border-ink);
+  background: var(--surface);
+}
+
+.formula-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.formula-modal-stage {
+  flex: 1;
+  overflow: auto;
+  padding: 28px 22px;
+  background: var(--paper);
+  background-image: radial-gradient(var(--border-soft) 1px, transparent 1px);
+  background-size: 16px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+}
+
+.formula-zoom-inner {
+  font-size: calc(1em * var(--fz, 1.3));
+  max-width: 100%;
+  margin: auto;
 }
 
 /* 错题本与收藏面板卡片 */
@@ -2423,20 +2815,42 @@ html[data-theme="dark"] .search-hit {
     display: none;
   }
   .search-btn-text,
+  .lab-btn-text,
+  #sidebar-toggle-text,
   .kbd-hint,
   .btn-label-home,
-  .home-shortcut-bar {
+  .home-shortcut-bar,
+  .lab-kbd-tip {
     display: none;
   }
+  .topbar-left,
+  .topbar-right {
+    gap: 6px;
+  }
   .cartoon-btn {
-    padding: 6px 10px;
-    font-size: 13px;
+    padding: 6px 9px;
+    font-size: 12.5px;
     border-radius: 11px;
   }
   .icon-pill-btn,
   .icon-only-btn {
-    padding: 6px 9px;
+    padding: 6px 8px;
     min-width: 34px;
+    justify-content: center;
+  }
+  .lab-modal {
+    padding: 10px 8px;
+  }
+  .lab-dialog {
+    max-height: 92vh;
+    border-radius: 16px;
+  }
+  .back-top-btn {
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
   }
   .search-modal {
     padding: 14px 10px;

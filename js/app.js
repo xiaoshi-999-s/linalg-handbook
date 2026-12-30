@@ -27,7 +27,7 @@
     openSections: new Set(['s1-1']),
     sidebarHidden: false,
     globalCloze: false,
-    // 统一学习清单面板：null 表示关闭，或 'reviewed' | 'bookmarks' | 'wrong'
+    // 统一学习清单面板：null 表示关闭，或 'reviewed' | 'bookmarks' | 'wrong' | 'sprint'
     drawerTab: null,
     homeHubTab: null,
     revOpenCh: new Set(),
@@ -37,7 +37,17 @@
     searchOpen: false,
     searchQuery: '',
     searchResults: [],
-    searchSelectedIdx: 0
+    searchSelectedIdx: 0,
+    // 矩阵分步演算器状态
+    labOpen: false,
+    labMode: 'rref',
+    // 公式放大镜状态
+    formulaOpen: false,
+    formulaZoom: 1.3,
+    // 随机综合刷题状态
+    sprintScope: 'all',
+    sprintCount: 5,
+    sprintItems: []
   };
 
   let searchIndex = [];
@@ -354,18 +364,126 @@
     }).join('');
   }
 
+  // ==================== 随机综合刷题引擎 ====================
+  function getTotalQuizCount(scope) {
+    let n = 0;
+    for (const ch of BOOK.chapters) {
+      if (scope && scope !== 'all' && ch.id !== scope) continue;
+      for (const id of getChapterTopicIds(ch)) {
+        const t = BOOK.topicMap[id];
+        if (t && t.quizzes) n += t.quizzes.length;
+      }
+    }
+    return n;
+  }
+
+  function generateSprintQuiz() {
+    const pool = [];
+    for (const ch of BOOK.chapters) {
+      if (state.sprintScope !== 'all' && ch.id !== state.sprintScope) continue;
+      for (const id of getChapterTopicIds(ch)) {
+        const t = BOOK.topicMap[id];
+        if (t && t.quizzes) {
+          t.quizzes.forEach((_, qi) => pool.push({ topicId: id, qi, chosen: null }));
+        }
+      }
+    }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    state.sprintItems = pool.slice(0, Math.min(state.sprintCount, pool.length));
+  }
+
+  function calcSprintScore() {
+    let answered = 0, correct = 0;
+    for (const it of state.sprintItems) {
+      if (it.chosen !== null) {
+        answered++;
+        const q = BOOK.topicMap[it.topicId]?.quizzes[it.qi];
+        if (q && it.chosen === q.ans) correct++;
+      }
+    }
+    return { answered, correct, total: state.sprintItems.length };
+  }
+
+  function buildSprintQuizHtml() {
+    if (!state.sprintItems.length) generateSprintQuiz();
+    const totalAll = getTotalQuizCount('all');
+    const score = calcSprintScore();
+    const letters = ['A', 'B', 'C', 'D'];
+
+    const scopeOpts = [
+      `<option value="all" ${state.sprintScope === 'all' ? 'selected' : ''}>全书随机（共 ${totalAll} 题）</option>`,
+      ...BOOK.chapters.map(ch => {
+        const cnt = getTotalQuizCount(ch.id);
+        const plainTitle = ch.title.replace(/\$/g, '');
+        return `<option value="${ch.id}" ${state.sprintScope === ch.id ? 'selected' : ''}>${FMT.escapeHtml(plainTitle)}（${cnt} 题）</option>`;
+      })
+    ].join('');
+
+    const cardsHtml = state.sprintItems.length
+      ? state.sprintItems.map((it, si) => {
+          const t = BOOK.topicMap[it.topicId];
+          const q = t && t.quizzes[it.qi];
+          if (!t || !q) return '';
+          const hasChosen = it.chosen !== null;
+          return `<div class="wrong-card" data-sprint-card="${si}">
+            <div class="wrong-card-head">
+              <span class="wrong-card-src" data-hub-nav="${t.id}">第 ${si + 1} 题 · ${FMT.renderTitle((t.num ? t.num + ' ' : '') + t.title)} →</span>
+              <span class="tree-count-pill">${FMT.renderTitle(t.chapterTitle)}</span>
+            </div>
+            <div class="quiz-q" style="margin-bottom:4px;font-size:14px;">${FMT.renderText(q.q)}</div>
+            ${q.formula ? `<div class="quiz-formula-box">${FMT.renderText(q.formula)}</div>` : ''}
+            <div class="quiz-options">
+              ${q.opts.map((opt, oi) => {
+                let cls = '';
+                if (hasChosen) {
+                  if (oi === q.ans) cls = 'is-correct';
+                  else if (oi === it.chosen && it.chosen !== q.ans) cls = 'is-wrong';
+                }
+                return `<button class="quiz-opt ${cls}" type="button" data-sq-idx="${si}" data-sq-opt="${oi}">
+                  <span class="quiz-opt-letter">${letters[oi] || oi + 1}</span>
+                  <span class="quiz-opt-body">${FMT.renderText(opt)}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            <div class="quiz-explain ${hasChosen ? 'visible' : ''}" data-sq-exp="${si}">
+              <strong>解析：</strong>${FMT.renderText(q.exp)}
+            </div>
+          </div>`;
+        }).join('')
+      : `<div class="reviewed-empty">当前范围暂无自测题。</div>`;
+
+    return `<div class="sprint-controls">
+      <div class="sprint-controls-left">
+        <select class="sprint-select" id="sprint-scope-select" aria-label="选择随机抽题范围">${scopeOpts}</select>
+        <button class="sprint-count-btn ${state.sprintCount === 5 ? 'is-active' : ''}" type="button" data-sprint-count="5">5 题</button>
+        <button class="sprint-count-btn ${state.sprintCount === 10 ? 'is-active' : ''}" type="button" data-sprint-count="10">10 题</button>
+        <button class="cartoon-btn small" type="button" id="btn-sprint-reshuffle">↻ 重新抽题</button>
+      </div>
+      <div class="sprint-controls-right">
+        <span class="quiz-score-pill" id="sprint-score-pill">已答 ${score.answered}/${score.total} · 对 ${score.correct}</span>
+      </div>
+    </div>
+    ${cardsHtml}`;
+  }
+
   function buildStudyHubHtml(tab, prefix, onCloseId) {
     const wrongCount = getWrongKeys().length;
+    const allowSprint = prefix === 'hm';
     let bodyHtml = '';
     if (tab === 'bookmarks') bodyHtml = buildBookmarksHtml();
     else if (tab === 'wrong') bodyHtml = buildWrongBookHtml();
+    else if (tab === 'sprint' && allowSprint) bodyHtml = buildSprintQuizHtml();
     else bodyHtml = buildReviewedTreeHtml(prefix);
 
     return `<div class="hub-tabs-row">
       <div class="hub-tab-group">
         <button class="hub-tab-btn ${tab === 'reviewed' ? 'is-active' : ''}" type="button" data-hub-switch="reviewed">✓ 已复习 (${state.doneSet.size})</button>
         <button class="hub-tab-btn ${tab === 'bookmarks' ? 'is-active' : ''}" type="button" data-hub-switch="bookmarks">★ 收藏 (${state.bookmarkSet.size})</button>
-        <button class="hub-tab-btn ${tab === 'wrong' ? 'is-active' : ''}" type="button" data-hub-switch="wrong">✕ 错题本 (${wrongCount})</button>
+        <button class="hub-tab-btn ${tab === 'wrong' ? 'is-active' : ''}" type="button" data-hub-switch="wrong" data-hub-wrong-label>✕ 错题本 (${wrongCount})</button>
+        ${allowSprint ? `<button class="hub-tab-btn ${tab === 'sprint' ? 'is-active' : ''}" type="button" data-hub-switch="sprint">🎲 随机刷题</button>` : ''}
       </div>
       <div class="wrong-card-actions">
         ${tab === 'wrong' && wrongCount > 0 ? `<button class="ch-batch-btn" type="button" data-wrong-clear-all>清空错题</button>` : ''}
@@ -449,6 +567,73 @@
           state.sidebarHidden = true;
           applySidebarVisibility();
         }
+      });
+    });
+
+    // 随机综合刷题控件绑定
+    const scopeSel = container.querySelector('#sprint-scope-select');
+    if (scopeSel) {
+      scopeSel.addEventListener('change', () => {
+        state.sprintScope = scopeSel.value;
+        generateSprintQuiz();
+        rerenderFn();
+      });
+    }
+    container.querySelectorAll('[data-sprint-count]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.sprintCount = Number(btn.dataset.sprintCount) || 5;
+        generateSprintQuiz();
+        rerenderFn();
+      });
+    });
+    container.querySelector('#btn-sprint-reshuffle')?.addEventListener('click', () => {
+      generateSprintQuiz();
+      rerenderFn();
+      showToast(`已随机抽取 ${state.sprintItems.length} 道新题`);
+    });
+    container.querySelectorAll('[data-sq-opt]').forEach(optBtn => {
+      optBtn.addEventListener('click', () => {
+        const si = Number(optBtn.dataset.sqIdx);
+        const oi = Number(optBtn.dataset.sqOpt);
+        const it = state.sprintItems[si];
+        if (!it) return;
+        const t = BOOK.topicMap[it.topicId];
+        const q = t && t.quizzes[it.qi];
+        if (!q) return;
+        it.chosen = oi;
+
+        const card = container.querySelector(`[data-sprint-card="${si}"]`);
+        if (card) {
+          card.querySelectorAll('.quiz-opt').forEach(b => {
+            b.classList.remove('is-correct', 'is-wrong');
+            const bIdx = Number(b.dataset.sqOpt);
+            if (bIdx === q.ans) b.classList.add('is-correct');
+            else if (bIdx === oi && oi !== q.ans) b.classList.add('is-wrong');
+          });
+          card.querySelector(`[data-sq-exp="${si}"]`)?.classList.add('visible');
+        }
+
+        const qKey = `${it.topicId}::${it.qi}`;
+        if (oi !== q.ans) {
+          state.wrongMap[qKey] = { topicId: it.topicId, qi: it.qi, ts: Date.now() };
+          saveWrong();
+          renderStudyDrawer();
+          showToast('答错了，已自动收入「错题本」');
+        } else if (state.wrongMap[qKey]) {
+          delete state.wrongMap[qKey];
+          saveWrong();
+          renderStudyDrawer();
+          showToast('✓ 答对啦，已从错题本移出！');
+        }
+
+        const sc = calcSprintScore();
+        const scPill = container.querySelector('#sprint-score-pill');
+        if (scPill) scPill.textContent = `已答 ${sc.answered}/${sc.total} · 对 ${sc.correct}`;
+        const wCount = getWrongKeys().length;
+        const hubWBtn = container.querySelector('[data-hub-wrong-label]');
+        if (hubWBtn) hubWBtn.textContent = `✕ 错题本 (${wCount})`;
+        const heroWBtn = document.querySelector('[data-home-hub="wrong"]');
+        if (heroWBtn) heroWBtn.textContent = `✕ 错题本 ${wCount}`;
       });
     });
   }
@@ -710,7 +895,7 @@
         <h1>简洁专注 · 像翻演草笔记一样吃透线性代数</h1>
         <p>严格同步教材目录（第 1 章至第 5 章及全书串联附录），完整收录定义定理、<strong>具体计算方法与不跳步手算演算</strong>、易混辨析与交互自测。支持<strong>关键词快搜</strong>、<strong>标星收藏</strong>、<strong>错题本重刷</strong>、<strong>公式级挖空</strong>与<strong>护眼夜间模式</strong>。</p>
         <div class="home-stats-row">
-          <span class="stat-pill">共 ${BOOK.chapters.length} 章 · ${total} 节</span>
+          <span class="stat-pill">共 ${BOOK.chapters.length} 章 · ${total} 节 · ${getTotalQuizCount('all')} 题</span>
           <button class="stat-pill-btn ${state.homeHubTab === 'reviewed' ? 'is-open' : ''}" type="button" data-home-hub="reviewed">
             ✓ 已复习 ${done}/${total} ${state.homeHubTab === 'reviewed' ? '▴' : '▾'}
           </button>
@@ -719,6 +904,12 @@
           </button>
           <button class="stat-pill-btn ${state.homeHubTab === 'wrong' ? 'is-open' : ''}" type="button" data-home-hub="wrong">
             ✕ 错题本 ${wrongCount}
+          </button>
+          <button class="stat-pill-btn ${state.homeHubTab === 'sprint' ? 'is-open' : ''}" type="button" data-home-hub="sprint">
+            🎲 随机刷题
+          </button>
+          <button class="stat-pill-btn" type="button" id="btn-home-open-lab">
+            ◫ 矩阵演算器
           </button>
           ${state.installPromptEvent ? `<button class="stat-pill-btn" id="btn-pwa-install" type="button">⬇ 安装到桌面 / 离线 App</button>` : ''}
         </div>
@@ -736,11 +927,25 @@
         ${cardsHtml}
       </section>
 
+      <section class="home-backup-bar" aria-label="学习进度备份与迁移">
+        <span class="home-backup-info">学习进度、收藏与错题均保存在本机；可用 JSON 备份在电脑与手机之间无损同步：</span>
+        <div class="home-backup-actions">
+          <button class="cartoon-btn small" type="button" id="btn-export-backup">⬇ 导出进度备份</button>
+          <button class="cartoon-btn small" type="button" id="btn-import-backup">⬆ 导入恢复进度</button>
+        </div>
+      </section>
+
       <footer class="home-shortcut-bar">
-        <span>桌面快捷键：<code>Ctrl+K</code> 或 <code>/</code> 搜索 · <code>←</code> <code>→</code> 翻节 · <code>C</code> 挖空 · <code>D</code> 标记完成 · <code>S</code> 收藏 · <code>B</code> 隐藏目录</span>
-        <span>全部进度、收藏与错题均保存在本机浏览器</span>
+        <span>桌面快捷键：<code>Ctrl+K</code> 或 <code>/</code> 搜索 · <code>M</code> 矩阵演算器 · <code>←</code> <code>→</code> 翻节 · <code>C</code> 挖空 · <code>D</code> 标记完成 · <code>S</code> 收藏 · <code>B</code> 隐藏目录</span>
+        <span>点击任意行间公式块可放大查看</span>
       </footer>
     </div>`;
+
+    wrap.querySelector('#btn-home-open-lab')?.addEventListener('click', () => openLabModal());
+    wrap.querySelector('#btn-export-backup')?.addEventListener('click', exportBackupJson);
+    wrap.querySelector('#btn-import-backup')?.addEventListener('click', () => {
+      document.getElementById('import-backup-input')?.click();
+    });
 
     const resumeEl = wrap.querySelector('#btn-resume-last');
     if (resumeEl && state.lastRead) {
@@ -802,7 +1007,7 @@
   }
 
   // ==================== 具体计算方法卡片 ====================
-  function renderMethodCardHtml(m, clozeKey, startCollapsed) {
+  function renderMethodCardHtml(m, clozeKey, startCollapsed, sectionId) {
     if (!m) return '';
     const tagHtml = `<span class="method-tag">${FMT.escapeHtml(m.tag || '具体计算方法')}</span>`;
     const stepsHtml = (m.steps && m.steps.length)
@@ -842,7 +1047,7 @@
       </div>`;
     }
 
-    return `<section class="method-card ${startCollapsed ? 'is-collapsed' : ''}" data-method-card data-cloze-card="${clozeKey}">
+    return `<section class="method-card ${startCollapsed ? 'is-collapsed' : ''}" ${sectionId ? `id="${sectionId}" data-jump-target` : ''} data-method-card data-cloze-card="${clozeKey}">
       <div class="method-header" data-method-toggle>
         <div class="method-title-group">
           <span class="method-fold-arrow" aria-hidden="true">▶</span>
@@ -935,7 +1140,7 @@
     flushBullets();
 
     // 2. 主计算方法卡片
-    const mainMethodHtml = t.method ? renderMethodCardHtml(t.method, 'method_main', false) : '';
+    const mainMethodHtml = t.method ? renderMethodCardHtml(t.method, 'method_main', false, 'sec-method') : '';
 
     // 2.5 拓展计算技巧组
     let extraMethodsHtml = '';
@@ -943,7 +1148,7 @@
       const itemsHtml = t.extraMethods.map((em, ei) =>
         renderMethodCardHtml(em, `method_extra_${ei}`, true)
       ).join('');
-      extraMethodsHtml = `<section class="extra-methods-card">
+      extraMethodsHtml = `<section class="extra-methods-card" id="sec-extra" data-jump-target>
         <div class="note-card-head">
           <h2 class="note-card-title"><span class="card-num-badge">算</span>进阶计算方法与高频题型套路（共 ${t.extraMethods.length} 个 · 点击展开）</h2>
           <button class="cartoon-btn small" type="button" id="btn-toggle-all-extra">全部展开</button>
@@ -955,7 +1160,7 @@
     // 3. 易混概念辨析
     let distHtml = '';
     if (t.distinctions && t.distinctions.length) {
-      distHtml = `<section class="note-card" data-cloze-card="dist">
+      distHtml = `<section class="note-card" id="sec-dist" data-jump-target data-cloze-card="dist">
         <div class="note-card-head">
           <h2 class="note-card-title"><span class="card-num-badge">辨</span>易混概念辨析与高频避坑</h2>
           <button class="cartoon-btn small" type="button" data-card-cloze="dist">遮挡本卡重点</button>
@@ -977,7 +1182,7 @@
     let quizHtml = '';
     if (t.quizzes && t.quizzes.length) {
       const letters = ['A', 'B', 'C', 'D'];
-      quizHtml = `<section class="note-card">
+      quizHtml = `<section class="note-card" id="sec-quiz" data-jump-target>
         <div class="note-card-head">
           <h2 class="note-card-title"><span class="card-num-badge">练</span>经典易错题与即时自测</h2>
           <div class="quiz-head-right">
@@ -1033,9 +1238,18 @@
           </div>
         </div>
         <p class="topic-summary">${FMT.renderText(t.summary)}</p>
+        <div class="topic-quick-jump" aria-label="本页板块速跳">
+          <span class="quick-jump-label">本页速跳：</span>
+          <button type="button" class="quick-jump-pill" data-jump-to="sec-core">记 核心概念</button>
+          ${t.method ? '<button type="button" class="quick-jump-pill" data-jump-to="sec-method">算 计算方法</button>' : ''}
+          ${t.extraMethods && t.extraMethods.length ? `<button type="button" class="quick-jump-pill" data-jump-to="sec-extra">算 进阶套路 (${t.extraMethods.length})</button>` : ''}
+          ${t.distinctions && t.distinctions.length ? '<button type="button" class="quick-jump-pill" data-jump-to="sec-dist">辨 易混辨析</button>' : ''}
+          ${t.quizzes && t.quizzes.length ? `<button type="button" class="quick-jump-pill" data-jump-to="sec-quiz">练 自测题 (${t.quizzes.length})</button>` : ''}
+          <button type="button" class="quick-jump-pill" id="btn-topic-open-lab">◫ 演算草稿</button>
+        </div>
       </header>
 
-      <section class="note-card" data-cloze-card="core">
+      <section class="note-card" id="sec-core" data-jump-target data-cloze-card="core">
         <div class="note-card-head">
           <h2 class="note-card-title"><span class="card-num-badge">记</span>核心概念、定理与公式</h2>
           <button class="cartoon-btn small" type="button" data-card-cloze="core">遮挡本卡重点</button>
@@ -1093,9 +1307,16 @@
       });
     }
 
-    // 页头收藏与完成按钮
+    // 页头收藏与完成按钮 + 本页速跳
     document.getElementById('btn-page-done')?.addEventListener('click', () => toggleDone(t.id));
     document.getElementById('btn-page-star')?.addEventListener('click', () => toggleBookmark(t.id));
+    document.getElementById('btn-topic-open-lab')?.addEventListener('click', () => openLabModal());
+    wrap.querySelectorAll('[data-jump-to]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.jumpTo);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
 
     // 单卡一键挖空
     wrap.querySelectorAll('[data-card-cloze]').forEach(btn => {
@@ -1377,6 +1598,258 @@
     modal.setAttribute('aria-hidden', 'true');
   }
 
+  // ==================== 离线精确分数「矩阵分步演算器」UI ====================
+  const LAB_HINTS = {
+    rref: '每行一行，元素间用空格或逗号分隔（支持整数、分数如 -2/3，最多 6×6）：',
+    inv: '输入 n×n 方阵（最多 6×6），自动拼合 (A | E) 仅作初等行变换化为 (E | A⁻¹)：',
+    det: '输入 n×n 方阵（最多 6×6），采用“对换变号、倍加不变”化上三角形求精确行列式：',
+    hom: '输入齐次线性方程组 Ax = 0 的系数矩阵 A（最多 6×6），自动求行最简形与最简整数基础解系：',
+    nonhom: '输入增广矩阵 (A | b)（最后一列自动作右端常数列 b，最多 6×6），完整判定无解/唯一解/通解：',
+    schmidt: '按列输入线性无关向量组（第 j 列为 α_j，最多 6×6），自动正交化并输出标准正交向量组：'
+  };
+
+  function setLabMode(mode) {
+    state.labMode = mode;
+    document.querySelectorAll('[data-lab-mode]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.labMode === mode);
+    });
+    const hint = document.getElementById('lab-input-hint');
+    if (hint && LAB_HINTS[mode]) hint.textContent = LAB_HINTS[mode];
+  }
+
+  function runMatrixLab() {
+    const input = document.getElementById('lab-matrix-input');
+    const out = document.getElementById('lab-output');
+    if (!input || !out || !window.LA_LAB) return;
+    try {
+      const res = window.LA_LAB.run(state.labMode, input.value);
+      const stepsHtml = res.steps.map((st, idx) => `<div class="draft-step-row">
+        <div class="draft-step-tag">第 ${idx + 1} 步 · ${FMT.renderText(st.label)}</div>
+        <div class="draft-step-body">
+          <div>${FMT.renderText(st.desc)}</div>
+          ${FMT.renderText(st.tex)}
+        </div>
+      </div>`).join('');
+
+      out.innerHTML = `<div class="lab-result-title">${FMT.renderText(res.title)}</div>
+        <div class="method-example-sheet">
+          <div class="draft-steps">${stepsHtml}</div>
+          <div class="draft-verify">
+            <span class="draft-verify-label">精确结论</span>
+            <div class="draft-verify-body">${FMT.renderText(res.conclusion)}</div>
+          </div>
+        </div>`;
+      markScrollableMathBlocks(out);
+    } catch (err) {
+      out.innerHTML = `<div class="lab-error-box">⚠ ${FMT.renderText(err && err.message ? err.message : '输入格式有误，请检查矩阵行列是否对齐')}</div>`;
+    }
+  }
+
+  function initLabModal() {
+    const presetsRow = document.getElementById('lab-presets-row');
+    if (presetsRow && window.LA_LAB && Array.isArray(window.LA_LAB.PRESETS)) {
+      presetsRow.innerHTML = `<span class="quick-tag-label">教材例题一键填入：</span>` +
+        window.LA_LAB.PRESETS.map((p, idx) =>
+          `<button type="button" class="quick-tag-chip" data-lab-preset="${idx}">${FMT.escapeHtml(p.name)}</button>`
+        ).join('');
+
+      presetsRow.querySelectorAll('[data-lab-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = window.LA_LAB.PRESETS[Number(btn.dataset.labPreset)];
+          if (!p) return;
+          setLabMode(p.mode);
+          const ta = document.getElementById('lab-matrix-input');
+          if (ta) ta.value = p.text;
+          runMatrixLab();
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-lab-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setLabMode(btn.dataset.labMode);
+        const ta = document.getElementById('lab-matrix-input');
+        if (ta && ta.value.trim()) runMatrixLab();
+      });
+    });
+
+    document.getElementById('btn-lab-run')?.addEventListener('click', runMatrixLab);
+    document.getElementById('btn-lab-clear')?.addEventListener('click', () => {
+      const ta = document.getElementById('lab-matrix-input');
+      const out = document.getElementById('lab-output');
+      if (ta) { ta.value = ''; ta.focus(); }
+      if (out) out.innerHTML = `<div class="reviewed-empty">已清空矩阵，可输入新矩阵或点击上方教材例题一键填入。</div>`;
+    });
+    document.getElementById('lab-matrix-input')?.addEventListener('keydown', (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        runMatrixLab();
+      }
+    });
+    document.getElementById('btn-open-lab')?.addEventListener('click', () => openLabModal());
+    document.getElementById('lab-backdrop')?.addEventListener('click', closeLabModal);
+    document.getElementById('btn-lab-close')?.addEventListener('click', closeLabModal);
+  }
+
+  function openLabModal(presetMode) {
+    const modal = document.getElementById('lab-modal');
+    const ta = document.getElementById('lab-matrix-input');
+    if (!modal) return;
+    if (state.searchOpen) closeSearchModal();
+    state.labOpen = true;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    if (presetMode) setLabMode(presetMode);
+    if (ta && !ta.value.trim() && window.LA_LAB && window.LA_LAB.PRESETS[0]) {
+      const p0 = window.LA_LAB.PRESETS[0];
+      setLabMode(p0.mode);
+      ta.value = p0.text;
+      runMatrixLab();
+    }
+    requestAnimationFrame(() => ta && ta.focus());
+  }
+
+  function closeLabModal() {
+    const modal = document.getElementById('lab-modal');
+    if (!modal) return;
+    state.labOpen = false;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  // ==================== 宽公式点击放大灯箱 ====================
+  function applyFormulaZoom() {
+    const inner = document.querySelector('#formula-modal-stage .formula-zoom-inner');
+    const lbl = document.getElementById('fz-pct-label');
+    if (inner) inner.style.setProperty('--fz', String(state.formulaZoom));
+    if (lbl) lbl.textContent = `${Math.round(state.formulaZoom * 100)}%`;
+  }
+
+  function openFormulaModal(displayWrapEl) {
+    const modal = document.getElementById('formula-modal');
+    const stage = document.getElementById('formula-modal-stage');
+    if (!modal || !stage || !displayWrapEl) return;
+    state.formulaOpen = true;
+    state.formulaZoom = window.innerWidth <= 680 ? 1.15 : 1.3;
+    const katexDisp = displayWrapEl.querySelector('.katex-display');
+    const innerHtml = katexDisp ? katexDisp.outerHTML : displayWrapEl.innerHTML;
+    stage.innerHTML = `<div class="formula-zoom-inner">${innerHtml}</div>`;
+    applyFormulaZoom();
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeFormulaModal() {
+    const modal = document.getElementById('formula-modal');
+    if (!modal) return;
+    state.formulaOpen = false;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function initFormulaZoom() {
+    document.body.addEventListener('click', (ev) => {
+      const wrap = ev.target && ev.target.closest('.katex-display-wrap');
+      if (!wrap) return;
+      if (wrap.closest('#formula-modal')) return;
+      // 若处于挖空隐藏状态，交由挖空翻开事件处理，不弹出放大镜
+      const clozeCard = wrap.closest('.cloze-on');
+      const hiddenTerm = wrap.closest('.key-term:not(.revealed)');
+      if (clozeCard && hiddenTerm) return;
+      const sel = window.getSelection ? window.getSelection().toString() : '';
+      if (sel && sel.trim().length > 0) return;
+      openFormulaModal(wrap);
+    });
+
+    document.getElementById('formula-backdrop')?.addEventListener('click', closeFormulaModal);
+    document.getElementById('btn-fz-close')?.addEventListener('click', closeFormulaModal);
+    document.getElementById('btn-fz-in')?.addEventListener('click', () => {
+      state.formulaZoom = Math.min(2.0, +(state.formulaZoom + 0.15).toFixed(2));
+      applyFormulaZoom();
+    });
+    document.getElementById('btn-fz-out')?.addEventListener('click', () => {
+      state.formulaZoom = Math.max(0.85, +(state.formulaZoom - 0.15).toFixed(2));
+      applyFormulaZoom();
+    });
+    document.getElementById('btn-fz-reset')?.addEventListener('click', () => {
+      state.formulaZoom = window.innerWidth <= 680 ? 1.15 : 1.3;
+      applyFormulaZoom();
+    });
+  }
+
+  // ==================== 学习进度 JSON 导出 / 导入同步 ====================
+  function exportBackupJson() {
+    const payload = {
+      app: 'linalg-handbook',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      done: Array.from(state.doneSet),
+      bookmarks: Array.from(state.bookmarkSet),
+      wrong: state.wrongMap,
+      quizAns: state.quizAnsMap,
+      lastRead: state.lastRead,
+      theme: state.theme
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const d = new Date();
+    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `linalg-progress-${ymd}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`✓ 已导出备份（已复习 ${state.doneSet.size} 节、收藏 ${state.bookmarkSet.size}、错题 ${getWrongKeys().length}）`);
+  }
+
+  function importBackupFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || '{}'));
+        if (!data || typeof data !== 'object') throw new Error('无效 JSON 格式');
+        if (Array.isArray(data.done)) {
+          data.done.forEach(id => { if (BOOK.topicMap[id]) state.doneSet.add(id); });
+          saveDone();
+        }
+        if (Array.isArray(data.bookmarks)) {
+          data.bookmarks.forEach(id => { if (BOOK.topicMap[id]) state.bookmarkSet.add(id); });
+          saveBookmarks();
+        }
+        if (data.wrong && typeof data.wrong === 'object') {
+          for (const k of Object.keys(data.wrong)) {
+            const rec = data.wrong[k];
+            if (rec && BOOK.topicMap[rec.topicId] && BOOK.topicMap[rec.topicId].quizzes[rec.qi]) {
+              state.wrongMap[k] = rec;
+            }
+          }
+          saveWrong();
+        }
+        if (data.quizAns && typeof data.quizAns === 'object') {
+          Object.assign(state.quizAnsMap, data.quizAns);
+          saveQuizAns();
+        }
+        if (data.lastRead && data.lastRead.topicId && BOOK.topicMap[data.lastRead.topicId]) {
+          state.lastRead = data.lastRead;
+          try { localStorage.setItem(STORAGE_LAST, JSON.stringify(state.lastRead)); } catch (e) {}
+        }
+        if (data.theme === 'dark' || data.theme === 'light') {
+          state.theme = data.theme;
+          try { localStorage.setItem(STORAGE_THEME, state.theme); } catch (e) {}
+          applyTheme();
+        }
+        refreshAllProgressUI();
+        showToast(`✓ 已合并恢复进度：已复习 ${state.doneSet.size} 节 · 收藏 ${state.bookmarkSet.size} · 错题 ${getWrongKeys().length}`);
+      } catch (e) {
+        showToast('导入失败：请选择有效的线代笔记 JSON 备份文件');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
   // ==================== 手机底栏、全局挖空与路由 ====================
   function syncMobileBottomBar() {
     const bar = document.getElementById('mobile-bottom-bar');
@@ -1482,6 +1955,17 @@
       const target = ev.target;
       const inInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
 
+      // 弹窗 ESC 优先级：公式放大镜 > 矩阵演算器 > 搜索弹窗
+      if (state.formulaOpen) {
+        if (ev.key === 'Escape') { ev.preventDefault(); closeFormulaModal(); }
+        return;
+      }
+
+      if (state.labOpen) {
+        if (ev.key === 'Escape') { ev.preventDefault(); closeLabModal(); }
+        return;
+      }
+
       // Ctrl+K / Cmd+K 任何时候都能开关快搜
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
         ev.preventDefault();
@@ -1525,6 +2009,9 @@
       if (ev.key === '/') {
         ev.preventDefault();
         openSearchModal();
+      } else if (ev.key.toLowerCase() === 'm') {
+        ev.preventDefault();
+        openLabModal();
       } else if (ev.key === 'Escape') {
         if (isDrawerViewport() && !state.sidebarHidden) {
           state.sidebarHidden = true;
@@ -1559,7 +2046,7 @@
   function setupTouchGestures() {
     let startX = 0, startY = 0, tracking = false;
     document.addEventListener('touchstart', (ev) => {
-      if (!isDrawerViewport() || ev.touches.length !== 1 || state.searchOpen) return;
+      if (!isDrawerViewport() || ev.touches.length !== 1 || state.searchOpen || state.labOpen || state.formulaOpen) return;
       const t = ev.touches[0];
       // 若手指落在可横向滚动的公式框或表格内且侧栏当前关闭，不拦截滑动
       if (state.sidebarHidden && ev.target && ev.target.closest('.katex-display-wrap, .simple-table-wrap')) {
@@ -1609,7 +2096,30 @@
     buildSearchIndex();
     setupKeyboardShortcuts();
     setupTouchGestures();
+    initLabModal();
+    initFormulaZoom();
     registerPwa();
+
+    // 进度 JSON 导入
+    const importInput = document.getElementById('import-backup-input');
+    importInput?.addEventListener('change', () => {
+      const f = importInput.files && importInput.files[0];
+      if (f) importBackupFile(f);
+      importInput.value = '';
+    });
+
+    // 悬浮回到顶部按钮
+    const backTopBtn = document.getElementById('btn-back-top');
+    if (backTopBtn) {
+      const syncBackTop = () => {
+        backTopBtn.classList.toggle('visible', window.scrollY > 360);
+      };
+      window.addEventListener('scroll', syncBackTop, { passive: true });
+      backTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      syncBackTop();
+    }
 
     document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
       state.sidebarHidden = !state.sidebarHidden;

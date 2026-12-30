@@ -245,6 +245,28 @@
               ],
               ans: 0,
               exp: '把 $\\boldsymbol{\\eta}_1^{\\mathrm{T}},\\boldsymbol{\\eta}_2^{\\mathrm{T}}$ 作为系数行解方程 $\\begin{cases}a_1+a_3=0\\\\a_2+a_4=0\\end{cases}$，取两个线性无关解 $(1,0,-1,0)$ 与 $(0,1,0,-1)$ 排成矩阵 $\\boldsymbol{A}$ 即可！'
+            },
+            {
+              q: '设 $\\boldsymbol{\\eta}_1, \\boldsymbol{\\eta}_2, \\boldsymbol{\\eta}_3$ 是齐次线性方程组 $\\boldsymbol{A}\\boldsymbol{x}=\\boldsymbol{0}$ 的一个基础解系，则下列向量组中==不能==构成该方程组基础解系的是？',
+              opts: [
+                '$\\boldsymbol{\\eta}_1+\\boldsymbol{\\eta}_2,\\ \\boldsymbol{\\eta}_2+\\boldsymbol{\\eta}_3,\\ \\boldsymbol{\\eta}_3+\\boldsymbol{\\eta}_1$',
+                '$\\boldsymbol{\\eta}_1-\\boldsymbol{\\eta}_2,\\ \\boldsymbol{\\eta}_2-\\boldsymbol{\\eta}_3,\\ \\boldsymbol{\\eta}_3-\\boldsymbol{\\eta}_1$',
+                '$\\boldsymbol{\\eta}_1,\\ \\boldsymbol{\\eta}_1+\\boldsymbol{\\eta}_2,\\ \\boldsymbol{\\eta}_1+\\boldsymbol{\\eta}_2+\\boldsymbol{\\eta}_3$',
+                '$2\\boldsymbol{\\eta}_1,\\ \\boldsymbol{\\eta}_1+\\boldsymbol{\\eta}_2,\\ -\\boldsymbol{\\eta}_3$'
+              ],
+              ans: 1,
+              exp: 'B 中三个向量相加恰好等于 $\\boldsymbol{0}$（线性相关！），因此不能构成基础解系；其余三组的组合系数行列式分别为 $2, 1, -2$（均非零），皆线性无关！'
+            },
+            {
+              q: '设 $n$ 阶矩阵 $\\boldsymbol{A}, \\boldsymbol{B}$ 满足 $\\boldsymbol{A}\\boldsymbol{B}=\\boldsymbol{O}$ 且 $\\boldsymbol{B}\\neq\\boldsymbol{O}$，则由此必可推出？',
+              opts: [
+                '$|\\boldsymbol{A}|\\neq 0$ 且 $\\mathrm{r}(\\boldsymbol{A})+\\mathrm{r}(\\boldsymbol{B})>n$',
+                '$|\\boldsymbol{A}|=0$ 且 $\\mathrm{r}(\\boldsymbol{A})+\\mathrm{r}(\\boldsymbol{B})\\le n$',
+                '$\\boldsymbol{A}=\\boldsymbol{O}$',
+                '$\\mathrm{r}(\\boldsymbol{A})=\\mathrm{r}(\\boldsymbol{B})$'
+              ],
+              ans: 1,
+              exp: '$\\boldsymbol{B}$ 的列向量皆为 $\\boldsymbol{A}\\boldsymbol{x}=\\boldsymbol{0}$ 的解，因 $\\boldsymbol{B}\\neq\\boldsymbol{O}$ 故有非零解（$|\\boldsymbol{A}|=0$），且 $\\mathrm{r}(\\boldsymbol{B})\\le$ 解空间维数 $n-\\mathrm{r}(\\boldsymbol{A})$，即 $\\mathrm{r}(\\boldsymbol{A})+\\mathrm{r}(\\boldsymbol{B})\\le n$！'
             }
           ],
           [
@@ -326,6 +348,28 @@
               opts: ['必有唯一解', '必有无穷多解', '可能无解', '必仅有零解'],
               ans: 1,
               exp: '$\\boldsymbol{A}$ 行满秩（$3=\\mathrm{r}(\\boldsymbol{A})\\le\\mathrm{r}(\\boldsymbol{A},\\boldsymbol{b})\\le 3$），故对任意 $\\boldsymbol{b}$ 恒相容；又因 $r=3 < n=4$，故必有无穷多解！'
+            },
+            {
+              q: '设 $\\boldsymbol{\\gamma}_1, \\boldsymbol{\\gamma}_2, \\boldsymbol{\\gamma}_3$ 均为非齐次线性方程组 $\\boldsymbol{A}\\boldsymbol{x}=\\boldsymbol{b}\\ (\\boldsymbol{b}\\neq\\boldsymbol{0})$ 的解，则下列组合中仍为 $\\boldsymbol{A}\\boldsymbol{x}=\\boldsymbol{b}$ 的解的是？',
+              opts: [
+                '$\\boldsymbol{\\gamma}_1 + \\boldsymbol{\\gamma}_2 - 2\\boldsymbol{\\gamma}_3$',
+                '$2\\boldsymbol{\\gamma}_1 - 3\\boldsymbol{\\gamma}_2 + 2\\boldsymbol{\\gamma}_3$',
+                '$\\boldsymbol{\\gamma}_1 + \\boldsymbol{\\gamma}_2 + \\boldsymbol{\\gamma}_3$',
+                '$\\frac{1}{2}\\boldsymbol{\\gamma}_1 + \\frac{1}{2}\\boldsymbol{\\gamma}_2 - \\boldsymbol{\\gamma}_3$'
+              ],
+              ans: 1,
+              exp: '特解加权组合为非齐次解的充要条件是系数之和等于 $1$：B 中 $2-3+2=1$（而 A、D 系数和为 $0$ 是导出齐次解，C 系数和为 $3$）！'
+            },
+            {
+              q: '已知 4 元非齐次线性方程组 $\\boldsymbol{A}\\boldsymbol{x}=\\boldsymbol{b}$ 的系数矩阵秩 $\\mathrm{r}(\\boldsymbol{A})=2$，若 $\\boldsymbol{\\gamma}_1, \\boldsymbol{\\gamma}_2, \\boldsymbol{\\gamma}_3$ 是它的三个线性无关的解，则其全部通解为（$c_1,c_2\\in\\mathbb{R}$）？',
+              opts: [
+                '$\\boldsymbol{x} = c_1\\boldsymbol{\\gamma}_1 + c_2\\boldsymbol{\\gamma}_2$',
+                '$\\boldsymbol{x} = \\boldsymbol{\\gamma}_1 + c_1(\\boldsymbol{\\gamma}_2 - \\boldsymbol{\\gamma}_1) + c_2(\\boldsymbol{\\gamma}_3 - \\boldsymbol{\\gamma}_1)$',
+                '$\\boldsymbol{x} = \\boldsymbol{\\gamma}_1 + c_1(\\boldsymbol{\\gamma}_2 + \\boldsymbol{\\gamma}_3)$',
+                '$\\boldsymbol{x} = \\boldsymbol{\\gamma}_1 + \\boldsymbol{\\gamma}_2 + c_1(\\boldsymbol{\\gamma}_3 - \\boldsymbol{\\gamma}_1)$'
+              ],
+              ans: 1,
+              exp: '导出齐次解空间维数为 $n-r=4-2=2$；由 $\\boldsymbol{\\gamma}_1,\\boldsymbol{\\gamma}_2,\\boldsymbol{\\gamma}_3$ 线性无关知 $\\boldsymbol{\\gamma}_2-\\boldsymbol{\\gamma}_1$ 与 $\\boldsymbol{\\gamma}_3-\\boldsymbol{\\gamma}_1$ 线性无关且皆为齐次解，正好构成基础解系！'
             }
           ]
         ),

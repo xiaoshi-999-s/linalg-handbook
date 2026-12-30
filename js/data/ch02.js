@@ -659,6 +659,18 @@
               ],
               ans: 0,
               exp: '用定义直接看：$\\boldsymbol{\\beta}_1=(2,1)^{\\mathrm{T}}=1\\cdot\\boldsymbol{\\alpha}_1+1\\cdot\\boldsymbol{\\alpha}_2$（第 1 列 $(1,1)^{\\mathrm{T}}$）；$\\boldsymbol{\\beta}_2=(0,1)^{\\mathrm{T}}=-1\\cdot\\boldsymbol{\\alpha}_1+1\\cdot\\boldsymbol{\\alpha}_2$（第 2 列 $(-1,1)^{\\mathrm{T}}$），故 $\\boldsymbol{P}=\\begin{pmatrix}1&-1\\\\1&1\\end{pmatrix}$。'
+            },
+            {
+              q: '设从基 (I) 到基 (II) 的过渡矩阵为 $\\boldsymbol{P}$，从基 (II) 到基 (III) 的过渡矩阵为 $\\boldsymbol{Q}$，则从基 (III) 回到基 (I) 的过渡矩阵为？',
+              opts: ['$\\boldsymbol{P}\\boldsymbol{Q}$', '$\\boldsymbol{Q}\\boldsymbol{P}$', '$\\boldsymbol{P}^{-1}\\boldsymbol{Q}^{-1}$', '$\\boldsymbol{Q}^{-1}\\boldsymbol{P}^{-1}$'],
+              ans: 3,
+              exp: '由 $\\boldsymbol{B}=\\boldsymbol{A}\\boldsymbol{P}$ 与 $\\boldsymbol{C}=\\boldsymbol{B}\\boldsymbol{Q}=\\boldsymbol{A}(\\boldsymbol{P}\\boldsymbol{Q})$ 知从 (I) 到 (III) 为 $\\boldsymbol{P}\\boldsymbol{Q}$，反过来 $\\boldsymbol{A}=\\boldsymbol{C}(\\boldsymbol{P}\\boldsymbol{Q})^{-1}=\\boldsymbol{C}\\boldsymbol{Q}^{-1}\\boldsymbol{P}^{-1}$！'
+            },
+            {
+              q: '在 $\\mathbb{R}^3$ 中，已知新基 $\\boldsymbol{\\alpha}_1=(1,1,0)^{\\mathrm{T}},\\ \\boldsymbol{\\alpha}_2=(0,1,1)^{\\mathrm{T}},\\ \\boldsymbol{\\alpha}_3=(0,0,1)^{\\mathrm{T}}$，则向量 $\\boldsymbol{v}=(2,3,2)^{\\mathrm{T}}$ 在该新基下的坐标为？',
+              opts: ['$(2, 1, 1)^{\\mathrm{T}}$', '$(2, 3, 2)^{\\mathrm{T}}$', '$(1, 2, 1)^{\\mathrm{T}}$', '$(2, 5, 5)^{\\mathrm{T}}$'],
+              ans: 0,
+              exp: '解 $y_1\\boldsymbol{\\alpha}_1+y_2\\boldsymbol{\\alpha}_2+y_3\\boldsymbol{\\alpha}_3=(2,3,2)^{\\mathrm{T}}$：$y_1=2,\\ y_1+y_2=3\\implies y_2=1,\\ y_2+y_3=2\\implies y_3=1$，故坐标为 $(2,1,1)^{\\mathrm{T}}$！'
             }
           ]
         )
@@ -756,6 +768,23 @@
               opts: ['$(0,-1,1)^{\\mathrm{T}}$', '$(1,-1,1)^{\\mathrm{T}}$', '$(2,-1,1)^{\\mathrm{T}}$', '$(0,1,-1)^{\\mathrm{T}}$'],
               ans: 0,
               exp: '$\\langle\\boldsymbol{\\alpha}_2,\\boldsymbol{\\beta}_1\\rangle=1+0+2=3$，$\\langle\\boldsymbol{\\beta}_1,\\boldsymbol{\\beta}_1\\rangle=3$，故 $\\boldsymbol{\\beta}_2=(1,0,2)^{\\mathrm{T}}-\\frac{3}{3}(1,1,1)^{\\mathrm{T}}=(0,-1,1)^{\\mathrm{T}}$！'
+            },
+            {
+              q: '设 $\\boldsymbol{\\gamma}_1, \\boldsymbol{\\gamma}_2, \\boldsymbol{\\gamma}_3$ 是 $\\mathbb{R}^3$ 的一个标准正交基，任意向量 $\\boldsymbol{\\alpha}\\in\\mathbb{R}^3$ 在该基下的坐标分量 $c_i$ 等于？',
+              opts: ['$c_i = \\langle\\boldsymbol{\\alpha}, \\boldsymbol{\\gamma}_i\\rangle$', '$c_i = \\|\\boldsymbol{\\alpha}\\| \\cdot \\|\\boldsymbol{\\gamma}_i\\|$', '$c_i = \\frac{1}{\\langle\\boldsymbol{\\alpha}, \\boldsymbol{\\gamma}_i\\rangle}$', '$c_i = \\langle\\boldsymbol{\\gamma}_1,\\boldsymbol{\\gamma}_2\\rangle$'],
+              ans: 0,
+              exp: '对 $\\boldsymbol{\\alpha}=c_1\\boldsymbol{\\gamma}_1+c_2\\boldsymbol{\\gamma}_2+c_3\\boldsymbol{\\gamma}_3$ 两边与 $\\boldsymbol{\\gamma}_i$ 作内积，由标准正交性直接得 $c_i = \\langle\\boldsymbol{\\alpha}, \\boldsymbol{\\gamma}_i\\rangle$！'
+            },
+            {
+              q: '施密特正交化中，将带分数的 $\\boldsymbol{\\beta}_2=\\left(\\frac{1}{2}, -\\frac{1}{2}, 1\\right)^{\\mathrm{T}}$ 乘以 $2$ 化整为 $\\tilde{\\boldsymbol{\\beta}}_2=(1,-1,2)^{\\mathrm{T}}$ 再继续算 $\\boldsymbol{\\beta}_3$，对最终单位化结果的影响是？',
+              opts: [
+                '会改变 $\\boldsymbol{\\beta}_3$ 的方向导致结果错误',
+                '投影项中常数因子恰好完全约掉，最终标准正交向量组完全不变',
+                '仅能对 $\\boldsymbol{\\beta}_1$ 化整，不能对 $\\boldsymbol{\\beta}_2$ 化整',
+                '会使 $\\boldsymbol{\\beta}_1$ 与 $\\tilde{\\boldsymbol{\\beta}}_2$ 不再正交'
+              ],
+              ans: 1,
+              exp: '对正交向量乘正数 $k>0$ 后，投影项 $\\frac{\\langle\\boldsymbol{\\alpha}_3,k\\boldsymbol{\\beta}_2\\rangle}{\\langle k\\boldsymbol{\\beta}_2,k\\boldsymbol{\\beta}_2\\rangle}(k\\boldsymbol{\\beta}_2)$ 中的 $k^2$ 分子分母严格抵消，且单位化后完全不变！'
             }
           ]
         ),

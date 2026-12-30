@@ -155,6 +155,18 @@
               opts: ['只能是 $1, -1, 0$', '必然是矩阵 $\\boldsymbol{A}$ 的全部特征值（忽略排列次序）', '与配方法得到的系数完全相同', '一定是全正数'],
               ans: 1,
               exp: '正交变换同时是相似变换，因此标准形对角元唯一由 $\\boldsymbol{A}$ 的特征值决定（仅排列次序可调）；而一般配方法只保正负个数，系数具体大小会变！'
+            },
+            {
+              q: '已知二次型 $f(x_1,x_2,x_3) = x_1^2 + x_2^2 + x_3^2 + 2a(x_1x_2 + x_1x_3 + x_2x_3)$ 经正交变换化为 $f = 3y_1^2$，则实数 $a =$',
+              opts: ['$-1$', '$0$', '$1$', '$2$'],
+              ans: 2,
+              exp: '矩阵 $\\boldsymbol{A}=(1-a)\\boldsymbol{E}+a\\boldsymbol{J}_3$ 的特征值为 $1+2a,\\ 1-a,\\ 1-a$；标准形 $3y_1^2$ 表明特征值为 $3,0,0$，故 $1-a=0\\implies a=1$（验算 $1+2a=3$）！'
+            },
+            {
+              q: '在单位球面 $\\|\\boldsymbol{x}\\|=1$（$x_1^2+x_2^2+x_3^2=1$）约束下，实二次型 $f(\\boldsymbol{x})=\\boldsymbol{x}^{\\mathrm{T}}\\boldsymbol{A}\\boldsymbol{x}$ 的最大值与最小值分别等于 $\\boldsymbol{A}$ 的？',
+              opts: ['最大主对角元与最小主对角元', '最大特征值与最小特征值', '行列式 $|\\boldsymbol{A}|$ 与迹 $\\mathrm{tr}(\\boldsymbol{A})$', '正惯性指数 $p$ 与负惯性指数 $q$'],
+              ans: 1,
+              exp: '正交变换 $\\boldsymbol{x}=\\boldsymbol{Q}\\boldsymbol{y}$ 保长度 $\\|\\boldsymbol{y}\\|=\\|\\boldsymbol{x}\\|=1$，故 $f=\\sum \\lambda_i y_i^2 \\in [\\lambda_{\\min},\\ \\lambda_{\\max}]$，在对应特征向量处精确取到最大、最小特征值！'
             }
           ]
         ),
@@ -402,6 +414,18 @@
             ],
             ans: 1,
             exp: '$\\boldsymbol{A}$ 负定 $\\iff -\\boldsymbol{A}$ 正定 $\\iff$ $-\\boldsymbol{A}$ 的 $k$ 阶顺序主子式 $(-1)^k\\Delta_k > 0$，即奇负偶正（$\\Delta_1<0,\\ \\Delta_2>0,\\ \\Delta_3<0,\\dots$）！'
+          },
+          {
+            q: '设 3 阶实对称矩阵 $\\boldsymbol{A} = \\begin{pmatrix}1 & a & 0 \\\\ a & 2 & 0 \\\\ 0 & 0 & 3\\end{pmatrix}$ 为正定矩阵，则实数 $a$ 的取值范围是？',
+            opts: ['$-2 < a < 2$', '$-\\sqrt{2} < a < \\sqrt{2}$', '$a > \\sqrt{2}$', '$-1 < a < 1$'],
+            ans: 1,
+            exp: '由顺序主子式全大于零：$\\Delta_1=1>0$，$\\Delta_2=2-a^2>0 \\implies -\\sqrt{2}<a<\\sqrt{2}$，$\\Delta_3=3(2-a^2)>0$ 给出同一范围！'
+          },
+          {
+            q: '设 $\\boldsymbol{A}, \\boldsymbol{B}$ 均为 $n$ 阶正定矩阵，则下列矩阵中==不一定==正定的是？',
+            opts: ['$\\boldsymbol{A} + \\boldsymbol{B}$', '$\\boldsymbol{A}^{-1}$', '$\\boldsymbol{A}\\boldsymbol{B}$', '$\\boldsymbol{A}^2$'],
+            ans: 2,
+            exp: '$\\boldsymbol{A}\\boldsymbol{B}$ 未必是对称矩阵（仅当 $\\boldsymbol{A}\\boldsymbol{B}=\\boldsymbol{B}\\boldsymbol{A}$ 时才对称从而正定）；其余三项均实对称且恒正定！'
           }
         ]
       ),

@@ -25,7 +25,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png" />
   <link rel="stylesheet" href="vendor/katex/katex.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=2" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
 </head>
 <body>
   <!-- 极简顶栏：目录开关、首页、面包屑、快搜、夜间模式、一键挖空 -->
@@ -50,6 +50,10 @@
         <span class="btn-icon" aria-hidden="true">⌕</span>
         <span class="search-btn-text">搜索</span>
         <kbd class="kbd-hint">/</kbd>
+      </button>
+      <button id="btn-open-lab" class="cartoon-btn icon-pill-btn" type="button" title="离线精确分数矩阵分步草稿演算器 (快捷键 M)" aria-label="打开矩阵演算器">
+        <span class="btn-icon" aria-hidden="true">◫</span>
+        <span class="lab-btn-text">演算器</span>
       </button>
       <button id="btn-theme-toggle" class="cartoon-btn icon-only-btn" type="button" title="切换护眼夜间模式 / 纸面浅色模式" aria-label="切换明暗主题">
         <span id="theme-icon" aria-hidden="true">☾</span>
@@ -134,6 +138,75 @@
     </div>
   </div>
 
+  <!-- 离线精确分数「矩阵分步草稿演算器」弹窗 (快捷键 M) -->
+  <div class="search-modal lab-modal" id="lab-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="离线精确分数矩阵分步演算器">
+    <div class="search-backdrop" id="lab-backdrop"></div>
+    <div class="search-dialog lab-dialog">
+      <div class="lab-header">
+        <div class="lab-title-wrap">
+          <span class="lab-title">◫ 矩阵分步草稿演算器</span>
+          <span class="lab-badge">离线精确分数 · 零浮点误差</span>
+        </div>
+        <button type="button" class="cartoon-btn small" id="btn-lab-close">Esc</button>
+      </div>
+
+      <div class="lab-modes-row" id="lab-modes-row" role="tablist" aria-label="选择演算算法">
+        <button type="button" class="lab-mode-btn is-active" data-lab-mode="rref">化行最简 / 求秩</button>
+        <button type="button" class="lab-mode-btn" data-lab-mode="inv">求逆矩阵</button>
+        <button type="button" class="lab-mode-btn" data-lab-mode="det">求行列式</button>
+        <button type="button" class="lab-mode-btn" data-lab-mode="hom">齐次基础解系</button>
+        <button type="button" class="lab-mode-btn" data-lab-mode="nonhom">非齐次 (A|b)</button>
+        <button type="button" class="lab-mode-btn" data-lab-mode="schmidt">施密特正交化</button>
+      </div>
+
+      <div class="lab-body">
+        <div class="lab-presets-row" id="lab-presets-row"></div>
+
+        <div class="lab-input-panel">
+          <div class="lab-input-head">
+            <label for="lab-matrix-input" id="lab-input-hint">每行一行，元素间用空格或逗号分隔（支持整数、分数如 -2/3，最多 6×6）：</label>
+          </div>
+          <textarea id="lab-matrix-input" class="lab-textarea" rows="4" spellcheck="false" placeholder="例如：&#10;1 1 1 2&#10;-1 2 3 3&#10;1 4 5 7"></textarea>
+          <div class="lab-actions-row">
+            <div class="lab-actions-left">
+              <button type="button" class="cartoon-btn small active-ink" id="btn-lab-run">▶ 开始分步演算</button>
+              <button type="button" class="cartoon-btn small" id="btn-lab-clear">清空</button>
+            </div>
+            <span class="lab-kbd-tip">快捷键 <code>Ctrl+Enter</code> 立即演算 · 点击结果公式可放大</span>
+          </div>
+        </div>
+
+        <div class="lab-output" id="lab-output">
+          <div class="reviewed-empty">点上方教材例题一键填入，或输入任意矩阵（支持精确分数），点击「开始分步演算」查看不跳步草稿纸推导！</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 宽公式点击放大灯箱 -->
+  <div class="search-modal formula-modal" id="formula-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="公式放大镜">
+    <div class="search-backdrop" id="formula-backdrop"></div>
+    <div class="search-dialog formula-dialog">
+      <div class="formula-modal-head">
+        <span class="lab-title">公式放大镜</span>
+        <div class="formula-zoom-controls">
+          <button type="button" class="cartoon-btn small" id="btn-fz-out" title="缩小">−</button>
+          <span class="quiz-score-pill" id="fz-pct-label">130%</span>
+          <button type="button" class="cartoon-btn small" id="btn-fz-in" title="放大">+</button>
+          <button type="button" class="cartoon-btn small" id="btn-fz-reset" title="重置缩放">重置</button>
+          <button type="button" class="cartoon-btn small" id="btn-fz-close">Esc</button>
+        </div>
+      </div>
+      <div class="formula-modal-stage" id="formula-modal-stage"></div>
+    </div>
+  </div>
+
+  <!-- 悬浮回到顶部按钮 -->
+  <button type="button" id="btn-back-top" class="back-top-btn" title="回到顶部" aria-label="回到顶部">↑</button>
+
+  <!-- 进度 JSON 导入隐藏输入框 -->
+  <input type="file" id="import-backup-input" accept=".json,application/json" style="display:none;" />
+
   <!-- 轻提示 -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -143,12 +216,13 @@
   <!-- 按教材完整目录分模块加载（支持离线 file:// 直接双击打开与 PWA 离线缓存） -->
   <script src="js/curriculum-registry.js"></script>
   <script src="js/data/ch01-a.js"></script>
-  <script src="js/data/ch01-b.js"></script>
-  <script src="js/data/ch02.js"></script>
-  <script src="js/data/ch03.js"></script>
-  <script src="js/data/ch04.js"></script>
-  <script src="js/data/ch05.js"></script>
+  <script src="js/data/ch01-b.js?v=3"></script>
+  <script src="js/data/ch02.js?v=3"></script>
+  <script src="js/data/ch03.js?v=3"></script>
+  <script src="js/data/ch04.js?v=3"></script>
+  <script src="js/data/ch05.js?v=3"></script>
   <script src="js/renderer.js"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/matrix-lab.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>

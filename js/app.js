@@ -679,22 +679,39 @@
     });
   }
 
+  function getTrackOrder(topicId) {
+    const t = BOOK.topicMap[topicId];
+    if (!t) return BOOK.topicOrder;
+    const isExam = t.chapterId === 'exam';
+    return BOOK.topicOrder.filter(id => (BOOK.topicMap[id].chapterId === 'exam') === isExam);
+  }
+
   function renderSidebar() {
     const tree = document.getElementById('sidebar-tree');
     if (!tree) return;
 
+    // 把「期末真题高频考点特训」独立置顶展示，并以虚线分隔下方教材同步章节，便于考前单独复习
+    const orderedChapters = [
+      ...BOOK.chapters.filter(c => c.isExamTrack),
+      ...BOOK.chapters.filter(c => !c.isExamTrack)
+    ];
+
     let html = '';
-    for (const ch of BOOK.chapters) {
+    for (let ci = 0; ci < orderedChapters.length; ci++) {
+      const ch = orderedChapters[ci];
+      if (ci === 1 && orderedChapters[0] && orderedChapters[0].isExamTrack) {
+        html += `<div class="sidebar-exam-divider"><span>教材同步章节目录</span></div>`;
+      }
       const chOpen = state.openChapters.has(ch.id);
       const { done, total } = countChapterProgress(ch);
       const allDone = done === total && total > 0;
       const noneDone = done === 0;
 
-      html += `<div class="tree-chapter">
+      html += `<div class="tree-chapter ${ch.isExamTrack ? 'is-exam-chapter' : ''}">
         <div class="tree-ch-box ${chOpen ? 'is-open' : ''}" role="button" tabindex="0" data-toggle-ch="${ch.id}">
           <span class="tree-ch-left">
             <span class="tree-arrow">▶</span>
-            <span>${FMT.renderTitle(ch.title)}</span>
+            <span>${ch.isExamTrack ? '<span class="exam-track-badge">真题</span>' : ''}${FMT.renderTitle(ch.title)}</span>
           </span>
           <span class="ch-right-controls">
             <span class="tree-count-pill">${done}/${total}</span>
@@ -834,8 +851,51 @@
       </div>`;
     }
 
+    let examSpotlightHtml = '';
+    const examCh = BOOK.chapters.find(c => c.isExamTrack);
+    if (examCh) {
+      const ep = countChapterProgress(examCh);
+      const ePct = ep.total ? Math.round((ep.done / ep.total) * 100) : 0;
+      const eAllDone = ep.done === ep.total && ep.total > 0;
+      const eNoneDone = ep.done === 0;
+      const eQuizCount = getTotalQuizCount(examCh.id);
+      const eChips = examCh.sections.map(sec => {
+        const t = sec.topic;
+        const isDone = state.doneSet.has(t.id);
+        const isStar = state.bookmarkSet.has(t.id);
+        return `<div class="home-topic-card ${isDone ? 'is-done' : ''}" data-home-nav="${t.id}" data-done-card="${t.id}">
+          <span>${isStar ? '<span class="topic-star-dot">★</span>' : ''}<span class="topic-label-text">${FMT.renderTitle((sec.num ? sec.num + ' ' : '') + sec.title)}</span></span>
+          <button class="plan-circle ${isDone ? 'checked' : ''}" type="button" data-home-circle="${t.id}" title="标记复习完成">${isDone ? '✓' : ''}</button>
+        </div>`;
+      }).join('');
+
+      examSpotlightHtml = `<section class="exam-spotlight-section" id="exam-spotlight-section" aria-label="期末真题高频考点专属目录">
+        <article class="home-chapter-card is-exam-card">
+          <div class="exam-card-eyebrow-row">
+            <span class="exam-card-eyebrow">⚡ 期末真题高频考点专属目录 · 4 套东南真题精析</span>
+            <div class="home-ch-actions">
+              <button class="ch-batch-btn" type="button" id="btn-sprint-exam-only" title="仅抽取期末真题高频专题自测题">🎲 专刷真题 (${eQuizCount} 题)</button>
+            </div>
+          </div>
+          <div class="home-ch-head">
+            <h2 class="home-ch-title">${FMT.renderTitle(examCh.title)}</h2>
+            <div class="home-ch-actions">
+              <span class="tree-count-pill">${ep.done}/${ep.total}</span>
+              <button class="ch-batch-btn ${eAllDone ? 'is-muted' : ''}" type="button" data-home-mark-all="${examCh.id}" title="一键标注全部专题完成">一键全标</button>
+              <button class="ch-batch-btn ${eNoneDone ? 'is-muted' : ''}" type="button" data-home-clear-all="${examCh.id}" title="一键取消全部专题标注">一键取消</button>
+            </div>
+          </div>
+          <div class="ch-progress-track" aria-hidden="true"><div class="ch-progress-fill" style="width:${ePct}%"></div></div>
+          <p class="home-ch-desc">${FMT.renderText(examCh.desc || '')}</p>
+          ${examCh.poem ? `<div class="home-ch-poem">${FMT.escapeHtml(examCh.poem)}</div>` : ''}
+          <div class="exam-card-grid-chips">${eChips}</div>
+        </article>
+      </section>`;
+    }
+
     let cardsHtml = '';
     for (const ch of BOOK.chapters) {
+      if (ch.isExamTrack) continue;
       const p = countChapterProgress(ch);
       const chPct = p.total ? Math.round((p.done / p.total) * 100) : 0;
       const allDone = p.done === p.total && p.total > 0;
@@ -911,6 +971,7 @@
           <button class="stat-pill-btn" type="button" id="btn-home-open-lab">
             ◫ 矩阵演算器
           </button>
+          ${examCh ? `<button class="stat-pill-btn" type="button" id="btn-home-exam-jump">⚡ 期末高频目录 (${countChapterProgress(examCh).total} 专题)</button>` : ''}
           ${state.installPromptEvent ? `<button class="stat-pill-btn" id="btn-pwa-install" type="button">⬇ 安装到桌面 / 离线 App</button>` : ''}
         </div>
         <div class="hero-progress-wrap" aria-label="总复习进度">
@@ -922,6 +983,8 @@
           ${state.homeHubTab ? buildStudyHubHtml(state.homeHubTab, 'hm', 'btn-close-home-hub') : ''}
         </div>
       </section>
+
+      ${examSpotlightHtml}
 
       <section class="home-chapter-grid">
         ${cardsHtml}
@@ -942,6 +1005,19 @@
     </div>`;
 
     wrap.querySelector('#btn-home-open-lab')?.addEventListener('click', () => openLabModal());
+    wrap.querySelector('#btn-home-exam-jump')?.addEventListener('click', () => {
+      state.openChapters.add('exam');
+      renderSidebar();
+      document.getElementById('exam-spotlight-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    wrap.querySelector('#btn-sprint-exam-only')?.addEventListener('click', () => {
+      state.sprintScope = 'exam';
+      state.sprintCount = 5;
+      generateSprintQuiz();
+      state.homeHubTab = 'sprint';
+      renderHome(wrap, false);
+      document.getElementById('home-reviewed-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     wrap.querySelector('#btn-export-backup')?.addEventListener('click', exportBackupJson);
     wrap.querySelector('#btn-import-backup')?.addEventListener('click', () => {
       document.getElementById('import-backup-input')?.click();
@@ -1107,9 +1183,10 @@
 
     const isDone = state.doneSet.has(t.id);
     const isStar = state.bookmarkSet.has(t.id);
-    const idx = BOOK.topicOrder.indexOf(t.id);
-    const prevT = idx > 0 ? BOOK.topicMap[BOOK.topicOrder[idx - 1]] : null;
-    const nextT = idx < BOOK.topicOrder.length - 1 ? BOOK.topicMap[BOOK.topicOrder[idx + 1]] : null;
+    const trackOrder = getTrackOrder(t.id);
+    const idx = trackOrder.indexOf(t.id);
+    const prevT = idx > 0 ? BOOK.topicMap[trackOrder[idx - 1]] : null;
+    const nextT = idx >= 0 && idx < trackOrder.length - 1 ? BOOK.topicMap[trackOrder[idx + 1]] : null;
     const isStarred = t.title.includes('*');
 
     // 1. 核心定义、定理与公式
@@ -1862,14 +1939,15 @@
     bar.style.display = '';
     bar.classList.add('active');
 
-    const idx = BOOK.topicOrder.indexOf(state.topicId);
+    const trackOrder = getTrackOrder(state.topicId);
+    const idx = trackOrder.indexOf(state.topicId);
     const prevBtn = document.getElementById('mbar-prev');
     const nextBtn = document.getElementById('mbar-next');
     const clozeBtn = document.getElementById('mbar-cloze');
     const doneBtn = document.getElementById('mbar-done');
 
     if (prevBtn) prevBtn.disabled = idx <= 0;
-    if (nextBtn) nextBtn.disabled = idx < 0 || idx >= BOOK.topicOrder.length - 1;
+    if (nextBtn) nextBtn.disabled = idx < 0 || idx >= trackOrder.length - 1;
     if (clozeBtn) {
       clozeBtn.textContent = state.globalCloze ? '显示' : '挖空';
       clozeBtn.classList.toggle('active-ink', state.globalCloze);
@@ -2027,11 +2105,12 @@
         }
         applySidebarVisibility();
       } else if (state.route === 'topic' && state.topicId) {
-        const idx = BOOK.topicOrder.indexOf(state.topicId);
+        const trackOrder = getTrackOrder(state.topicId);
+        const idx = trackOrder.indexOf(state.topicId);
         if (ev.key === 'ArrowLeft' && idx > 0) {
-          window.location.hash = `#/topic/${BOOK.topicOrder[idx - 1]}`;
-        } else if (ev.key === 'ArrowRight' && idx >= 0 && idx < BOOK.topicOrder.length - 1) {
-          window.location.hash = `#/topic/${BOOK.topicOrder[idx + 1]}`;
+          window.location.hash = `#/topic/${trackOrder[idx - 1]}`;
+        } else if (ev.key === 'ArrowRight' && idx >= 0 && idx < trackOrder.length - 1) {
+          window.location.hash = `#/topic/${trackOrder[idx + 1]}`;
         } else if (ev.key.toLowerCase() === 'c') {
           toggleGlobalCloze();
         } else if (ev.key.toLowerCase() === 'd') {
@@ -2175,12 +2254,14 @@
       applySidebarVisibility();
     });
     document.getElementById('mbar-prev')?.addEventListener('click', () => {
-      const idx = BOOK.topicOrder.indexOf(state.topicId);
-      if (idx > 0) window.location.hash = `#/topic/${BOOK.topicOrder[idx - 1]}`;
+      const trackOrder = getTrackOrder(state.topicId);
+      const idx = trackOrder.indexOf(state.topicId);
+      if (idx > 0) window.location.hash = `#/topic/${trackOrder[idx - 1]}`;
     });
     document.getElementById('mbar-next')?.addEventListener('click', () => {
-      const idx = BOOK.topicOrder.indexOf(state.topicId);
-      if (idx >= 0 && idx < BOOK.topicOrder.length - 1) window.location.hash = `#/topic/${BOOK.topicOrder[idx + 1]}`;
+      const trackOrder = getTrackOrder(state.topicId);
+      const idx = trackOrder.indexOf(state.topicId);
+      if (idx >= 0 && idx < trackOrder.length - 1) window.location.hash = `#/topic/${trackOrder[idx + 1]}`;
     });
     document.getElementById('mbar-cloze')?.addEventListener('click', toggleGlobalCloze);
     document.getElementById('mbar-done')?.addEventListener('click', () => {

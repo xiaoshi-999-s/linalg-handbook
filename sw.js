@@ -1,10 +1,10 @@
 // 线性代数学习笔记 PWA 离线缓存服务（网络优先 + 全量离线兜底，含全部本地 KaTeX 字体，断网完整渲染公式！）
-const CACHE_NAME = 'linalg-notebook-pwa-v4';
+const CACHE_NAME = 'linalg-notebook-pwa-v5';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=3',
+  './css/style.css?v=4',
   './js/curriculum-registry.js',
   './js/data/ch01-a.js',
   './js/data/ch01-b.js?v=3',
@@ -12,9 +12,10 @@ const PRECACHE_URLS = [
   './js/data/ch03.js?v=3',
   './js/data/ch04.js?v=3',
   './js/data/ch05.js?v=3',
+  './js/data/exam-sprint.js?v=4',
   './js/renderer.js',
   './js/matrix-lab.js?v=3',
-  './js/app.js?v=3',
+  './js/app.js?v=4',
   './assets/icon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
